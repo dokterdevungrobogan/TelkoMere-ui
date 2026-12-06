@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Kampanye &mdash; TelkoMéré</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+  <header id="app-navbar"></header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10">
+    <a href="index.html" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 mb-6">
+      &larr; Kembali ke Daftar Kampanye
+    </a>
+
+    <div id="detail-container"></div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    TelkoMere.renderNavbar('index');
+
+    const campaignId = TelkoMere.getQueryParam('id');
+    const state = TelkoMere.loadState();
+    const kampanye = state.kampanye.find((k) => k.id === campaignId);
+    const container = document.getElementById('detail-container');
+
+    if (!kampanye) {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Kampanye tidak ditemukan</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Kampanye yang Anda cari tidak tersedia atau telah dihapus.
+          </p>
+          <a href="index.html" class="inline-block mt-5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+            Kembali ke Halaman Utama
+          </a>
+        </div>
+      `;
+    } else {
+      const pct = TelkoMere.calcProgress(kampanye.totalDonasi, kampanye.targetDonasi);
+      const badgeClass = TelkoMere.getStatusBadgeClass(kampanye.statusKampanye);
+      const isAktif = kampanye.statusKampanye === 'Aktif';
+
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+          <img
+            src="${TelkoMere.escapeHtml(kampanye.gambar || 'assets/kampanye-default.svg')}"
+            alt="${TelkoMere.escapeHtml(kampanye.judul)}"
+            class="w-full h-64 sm:h-80 object-cover bg-gray-100 border-b border-gray-100"
+          />
+
+          <div class="p-6 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${badgeClass}">
+                Status: ${TelkoMere.escapeHtml(kampanye.statusKampanye)}
+              </span>
+              <span class="text-xs text-gray-500">
+                Dipublikasikan pada ${TelkoMere.formatTanggal(kampanye.tanggalPublikasi)}
+              </span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight mt-4">
+              ${TelkoMere.escapeHtml(kampanye.judul)}
+            </h1>
+
+            <p class="text-sm text-gray-600 mt-2">
+              Pemohon Bantuan: <span class="font-semibold text-gray-900">${TelkoMere.escapeHtml(kampanye.namaPemohon)}</span>
+            </p>
+
+            <!-- Progress Card -->
+            <div class="mt-6 p-5 bg-gray-50 border border-gray-200 rounded-xl">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span class="text-2xl font-bold text-emerald-700">${TelkoMere.formatRupiah(kampanye.totalDonasi)}</span>
+                  <span class="text-sm text-gray-600 ml-1">terkumpul dari target ${TelkoMere.formatRupiah(kampanye.targetDonasi)}</span>
+                </div>
+                <span class="text-sm font-semibold text-gray-800">${pct}%</span>
+              </div>
+              <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden mt-3">
+                <div class="h-full bg-emerald-600 rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <!-- Deskripsi Lengkap -->
+            <div class="mt-7">
+              <h2 class="text-base font-bold text-gray-900">Deskripsi Kebutuhan</h2>
+              <p class="text-sm sm:text-base text-gray-700 mt-2 leading-relaxed whitespace-pre-line">
+                ${TelkoMere.escapeHtml(kampanye.deskripsi)}
+              </p>
+            </div>
+
+            <!-- Tombol Utama -->
+            <div class="mt-8 pt-6 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              ${
+                isAktif
+                  ? `
+                     <a href="donasi.html?id=${encodeURIComponent(kampanye.id)}" class="inline-flex items-center justify-center bg-red-700 hover:bg-red-800 text-white font-semibold text-sm px-7 py-3.5 rounded-xl transition-colors shrink-0">
+                       Donasi Sekarang
+                     </a>`
+                  : `<p class="text-sm font-medium text-gray-600">Kampanye ini berstatus <strong>${TelkoMere.escapeHtml(kampanye.statusKampanye)}</strong> dan tidak lagi menerima donasi baru.</p>
+                     <button type="button" disabled class="inline-flex items-center justify-center bg-gray-200 text-gray-500 font-semibold text-sm px-7 py-3.5 rounded-xl cursor-not-allowed shrink-0">
+                       Donasi Ditutup
+                     </button>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

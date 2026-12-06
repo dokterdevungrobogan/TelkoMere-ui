@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajukan Bantuan &mdash; TelkoMéré</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+  <header id="app-navbar"></header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-10">
+    <div id="ajukan-container"></div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    TelkoMere.renderNavbar('ajukan');
+
+    const user = TelkoMere.getCurrentUser();
+    const container = document.getElementById('ajukan-container');
+
+    if (!user) {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Masuk Terlebih Dahulu</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Fitur pengajuan bantuan hanya tersedia bagi mahasiswa Telkom University yang telah login.
+          </p>
+          <a href="login.html?redirect=ajukan-bantuan.html" class="inline-block mt-5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
+            Masuk ke Akun
+          </a>
+        </div>
+      `;
+    } else if (user.role === 'admin') {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Halaman Khusus Pemohon Bantuan</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Anda sedang masuk sebagai <strong>Admin/Verifikator</strong>. Silakan gunakan akun Mahasiswa untuk membuat pengajuan bantuan.
+          </p>
+          <a href="admin.html" class="inline-block mt-5 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
+            Kembali ke Dashboard Admin
+          </a>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Ajukan Bantuan Finansial</h1>
+            <p class="text-sm text-gray-600 mt-1">
+              Isi rincian kebutuhan Anda dengan jelas. Pengajuan akan diperiksa oleh Admin/Verifikator sebelum dipublikasikan sebagai kampanye.
+            </p>
+          </div>
+
+          <div id="ajukan-alert" class="hidden mb-5 p-4 rounded-xl border text-sm"></div>
+
+          <form id="ajukan-form" novalidate class="space-y-5">
+            <div>
+              <label for="judul" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Judul Kebutuhan
+              </label>
+              <input
+                id="judul"
+                name="judul"
+                type="text"
+                placeholder="Contoh: Bantuan Biaya UKT Semester Genap"
+                class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+              />
+              <p id="error-judul" class="hidden text-xs text-red-600 mt-1.5"></p>
+            </div>
+
+            <div>
+              <label for="deskripsi" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Deskripsi Kebutuhan Finansial
+              </label>
+              <textarea
+                id="deskripsi"
+                name="deskripsi"
+                rows="4"
+                placeholder="Jelaskan kondisi dan alasan kebutuhan dana secara singkat dan jujur..."
+                class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+              ></textarea>
+              <p id="error-deskripsi" class="hidden text-xs text-red-600 mt-1.5"></p>
+            </div>
+
+            <div>
+              <label for="nominal" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Nominal Dana yang Dibutuhkan (Rp)
+              </label>
+              <input
+                id="nominal"
+                name="nominal"
+                type="number"
+                min="10000"
+                step="1000"
+                placeholder="Contoh: 2500000"
+                class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+              />
+              <p id="error-nominal" class="hidden text-xs text-red-600 mt-1.5"></p>
+            </div>
+
+            <div>
+              <label for="fotoKampanye" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Foto Kebutuhan / Kampanye (JPG, PNG, WEBP)
+              </label>
+              <input
+                id="fotoKampanye"
+                name="fotoKampanye"
+                type="file"
+                accept="image/jpeg, image/png, image/webp"
+                class="w-full text-sm text-gray-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 border border-gray-300 rounded-xl p-1.5"
+              />
+              <p id="error-fotoKampanye" class="hidden text-xs text-red-600 mt-1.5"></p>
+              <div id="foto-preview-wrapper" class="hidden mt-3">
+                <p class="text-xs text-gray-500 mb-1.5">Pratinjau Foto Kampanye:</p>
+                <img
+                  id="foto-preview"
+                  src=""
+                  alt="Pratinjau foto kebutuhan"
+                  class="w-48 h-28 object-cover rounded-xl border border-gray-200 bg-gray-100"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-red-700 hover:bg-red-800 text-white font-semibold text-sm py-3 rounded-xl transition-colors"
+            >
+              Kirim Pengajuan
+            </button>
+          </form>
+        </div>
+      `;
+
+      const form = document.getElementById('ajukan-form');
+      const alertBox = document.getElementById('ajukan-alert');
+      const fotoInput = document.getElementById('fotoKampanye');
+      const previewWrapper = document.getElementById('foto-preview-wrapper');
+      const previewImg = document.getElementById('foto-preview');
+      let selectedPhotoDataUrl = '';
+
+      function validateImageFile(file) {
+        if (!file) {
+          return 'Foto kebutuhan/kampanye wajib diunggah.';
+        }
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const allowedExt = /\.(jpg|jpeg|png|webp)$/i;
+        if (!allowedTypes.includes(file.type) || !allowedExt.test(file.name)) {
+          return 'Berkas tidak valid. Unggah foto berformat JPG, PNG, atau WEBP.';
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          return 'Ukuran gambar maksimal 5 MB.';
+        }
+        return '';
+      }
+
+      function readImageAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const rawDataUrl = ev.target.result;
+            // Optimasi ukuran jika file cukup besar agar aman disimpan di localStorage
+            if (file.size <= 350 * 1024) {
+              resolve(rawDataUrl);
+              return;
+            }
+            const img = new Image();
+            img.onload = function () {
+              const maxW = 900;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve(canvas.toDataURL('image/jpeg', 0.8));
+              } catch (err) {
+                resolve(rawDataUrl);
+              }
+            };
+            img.onerror = function () {
+              resolve(rawDataUrl);
+            };
+            img.src = rawDataUrl;
+          };
+          reader.onerror = function () {
+            reject(new Error('Gagal membaca berkas gambar.'));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      fotoInput.addEventListener('change', async function () {
+        const file = fotoInput.files && fotoInput.files[0];
+        selectedPhotoDataUrl = '';
+
+        if (!file) {
+          previewWrapper.classList.add('hidden');
+          previewImg.src = '';
+          TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', '');
+          return;
+        }
+
+        const errMsg = validateImageFile(file);
+        if (errMsg) {
+          previewWrapper.classList.add('hidden');
+          previewImg.src = '';
+          TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', errMsg);
+          return;
+        }
+
+        TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', '');
+        try {
+          selectedPhotoDataUrl = await readImageAsDataUrl(file);
+          previewImg.src = selectedPhotoDataUrl;
+          previewWrapper.classList.remove('hidden');
+        } catch (err) {
+          previewWrapper.classList.add('hidden');
+          previewImg.src = '';
+          TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', 'Gagal memproses berkas gambar.');
+        }
+      });
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        alertBox.classList.add('hidden');
+
+        const judul = document.getElementById('judul').value.trim();
+        const deskripsi = document.getElementById('deskripsi').value.trim();
+        const nominalRaw = document.getElementById('nominal').value.trim();
+        const nominal = Number(nominalRaw);
+        const fotoFile = fotoInput.files && fotoInput.files[0];
+
+        let valid = true;
+
+        if (!judul) {
+          TelkoMere.setFieldError('judul', 'error-judul', 'Judul kebutuhan wajib diisi.');
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('judul', 'error-judul', '');
+        }
+
+        if (!deskripsi) {
+          TelkoMere.setFieldError('deskripsi', 'error-deskripsi', 'Deskripsi kebutuhan finansial wajib diisi.');
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('deskripsi', 'error-deskripsi', '');
+        }
+
+        if (!nominalRaw || isNaN(nominal) || nominal <= 0) {
+          TelkoMere.setFieldError('nominal', 'error-nominal', 'Nominal dana dibutuhkan harus lebih dari Rp 0.');
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('nominal', 'error-nominal', '');
+        }
+
+        const fotoErr = validateImageFile(fotoFile);
+        if (fotoErr) {
+          TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', fotoErr);
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', '');
+        }
+
+        if (!valid) return;
+
+        let gambarDataUrl = selectedPhotoDataUrl;
+        if (!gambarDataUrl) {
+          try {
+            gambarDataUrl = await readImageAsDataUrl(fotoFile);
+          } catch (err) {
+            TelkoMere.setFieldError('fotoKampanye', 'error-fotoKampanye', 'Gagal membaca berkas gambar.');
+            return;
+          }
+        }
+
+        const state = TelkoMere.loadState();
+        const newPengajuan = {
+          id: 'PGJ-' + String(Date.now()).slice(-6),
+          userId: user.id,
+          namaPemohon: user.nama,
+          judul,
+          deskripsi,
+          nominalDibutuhkan: nominal,
+          gambar: gambarDataUrl,
+          tanggalPengajuan: TelkoMere.getTodayISO(),
+          statusPengajuan: 'Menunggu Verifikasi',
+          publishedCampaignId: null
+        };
+
+        state.pengajuan.unshift(newPengajuan);
+        const saved = TelkoMere.saveState(state);
+        if (!saved) {
+          alertBox.className = 'mb-5 p-4 rounded-xl border bg-red-50 border-red-200 text-red-800 text-sm';
+          alertBox.textContent = 'Gagal menyimpan pengajuan karena ukuran gambar melebihi batas penyimpanan browser. Gunakan gambar dengan ukuran lebih kecil.';
+          alertBox.classList.remove('hidden');
+          return;
+        }
+
+        form.reset();
+        selectedPhotoDataUrl = '';
+        previewWrapper.classList.add('hidden');
+        previewImg.src = '';
+        alertBox.className = 'mb-5 p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-sm';
+        alertBox.innerHTML = `
+          <p class="font-semibold">Pengajuan bantuan berhasil dikirim!</p>
+          <p class="mt-1">Permohonan Anda berstatus <strong>Menunggu Verifikasi</strong> dan akan segera diperiksa oleh Admin/Verifikator.</p>
+          <a href="status-pengajuan.html" class="inline-block mt-3 font-semibold text-emerald-900 underline">
+            Pantau Status Pengajuan Saya &rarr;
+          </a>
+        `;
+        alertBox.classList.remove('hidden');
+        TelkoMere.showNotification('Pengajuan bantuan berhasil dikirim.');
+      });
+    }
+  </script>
+</body>
+</html>

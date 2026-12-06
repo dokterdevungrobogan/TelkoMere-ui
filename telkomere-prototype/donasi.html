@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Berikan Donasi &mdash; TelkoMéré</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+  <header id="app-navbar"></header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10">
+    <a id="back-link" href="index.html" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 mb-6">
+      &larr; Kembali ke Detail Kampanye
+    </a>
+
+    <div id="donasi-container"></div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    TelkoMere.renderNavbar('index');
+
+    const campaignId = TelkoMere.getQueryParam('id');
+    const backLink = document.getElementById('back-link');
+    if (campaignId) {
+      backLink.href = 'detail-kampanye.html?id=' + encodeURIComponent(campaignId);
+    }
+
+    const state = TelkoMere.loadState();
+    const kampanye = state.kampanye.find((k) => k.id === campaignId);
+    const user = TelkoMere.getCurrentUser();
+    const container = document.getElementById('donasi-container');
+
+    if (!kampanye || kampanye.statusKampanye !== 'Aktif') {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Kampanye tidak tersedia untuk donasi</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Kampanye tidak ditemukan atau sudah berstatus Selesai/Ditutup.
+          </p>
+          <a href="index.html" class="inline-block mt-5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+            Lihat Kampanye Lainnya
+          </a>
+        </div>
+      `;
+    } else if (!user) {
+      const redirectUrl = encodeURIComponent('donasi.html?id=' + kampanye.id);
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Silakan Login untuk Berdonasi</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Untuk mengirim donasi dan bukti pembayaran pada kampanye <strong>${TelkoMere.escapeHtml(kampanye.judul)}</strong>, Anda perlu masuk terlebih dahulu.
+          </p>
+          <a href="login.html?redirect=${redirectUrl}" class="inline-block mt-5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
+            Login Sekarang
+          </a>
+        </div>
+      `;
+    } else if (user.role === 'admin') {
+      container.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Akses Khusus Donatur / Mahasiswa</h1>
+          <p class="text-sm text-gray-600 mt-2">
+            Anda sedang masuk sebagai <strong>Admin/Verifikator</strong>. Silakan keluar dan masuk dengan akun Mahasiswa untuk melakukan simulasi donasi.
+          </p>
+          <a href="admin.html" class="inline-block mt-5 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
+            Kembali ke Dashboard Admin
+          </a>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Berikan Donasi &amp; Bukti Pembayaran</h1>
+            <p class="text-sm text-gray-600 mt-1">
+              Lengkapi nominal donasi, lakukan transfer melalui kanal resmi kampus, lalu unggah bukti pembayaran Anda.
+            </p>
+          </div>
+
+          <div id="donasi-alert" class="hidden p-4 rounded-xl border text-sm"></div>
+
+          <form id="donasi-form" novalidate class="space-y-6">
+            <!-- Bagian 1: Ringkasan Kampanye & Nominal Donasi -->
+            <section class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+              <h2 class="text-base font-bold text-gray-900 mb-4">1. Ringkasan Kampanye &amp; Nominal Donasi</h2>
+              <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl mb-5">
+                <p class="text-xs font-medium text-gray-500">Kampanye Tujuan</p>
+                <p class="text-base font-bold text-gray-900 mt-0.5">${TelkoMere.escapeHtml(kampanye.judul)}</p>
+                <p class="text-xs text-gray-600 mt-1">
+                  Terkumpul ${TelkoMere.formatRupiah(kampanye.totalDonasi)} dari target ${TelkoMere.formatRupiah(kampanye.targetDonasi)}
+                </p>
+              </div>
+
+              <div>
+                <label for="nominal" class="block text-sm font-medium text-gray-700 mb-1.5">
+                  Nominal Donasi (Rp)
+                </label>
+                <input
+                  id="nominal"
+                  name="nominal"
+                  type="number"
+                  min="1000"
+                  step="1000"
+                  placeholder="Contoh: 50000"
+                  class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                />
+                <p id="error-nominal" class="hidden text-xs text-red-600 mt-1.5"></p>
+              </div>
+            </section>
+
+            <!-- Bagian 2: Informasi Pembayaran Luar Sistem & Unggah Bukti -->
+            <section class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+              <h2 class="text-base font-bold text-gray-900 mb-4">2. Metode Pembayaran &amp; Unggah Bukti</h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-gray-50 border border-gray-200 rounded-xl mb-5">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Transfer Bank Kampus</p>
+                  <p class="text-sm font-bold text-gray-900 mt-1.5">Bank Mandiri</p>
+                  <p class="text-base font-mono font-bold text-red-700 mt-0.5">130-00-20261116-9</p>
+                  <p class="text-xs text-gray-600 mt-1">a.n. TelkoMéré Kemahasiswaan Telkom University</p>
+                  <p class="text-xs text-gray-500 mt-3 leading-relaxed">
+                    Lakukan pembayaran melalui m-banking atau dompet digital Anda, kemudian unggah bukti transfer di bawah ini.
+                  </p>
+                </div>
+                <div class="flex flex-col items-center justify-center bg-white border border-gray-200 rounded-xl p-4">
+                  <img src="assets/qris-telkomere.svg" alt="Kode QRIS Statis TelkoMéré" class="w-32 h-32" />
+                  <p class="text-xs font-semibold text-gray-700 mt-2">QRIS Resmi TelkoMéré</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="buktiFile" class="block text-sm font-medium text-gray-700 mb-1.5">
+                  Bukti Pembayaran (JPG, PNG, atau PDF, maks. 5 MB)
+                </label>
+                <input
+                  id="buktiFile"
+                  name="buktiFile"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                  class="w-full text-sm text-gray-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 border border-gray-300 rounded-xl p-1.5"
+                />
+                <p id="file-info" class="hidden text-xs text-gray-600 mt-1.5"></p>
+                <p id="error-buktiFile" class="hidden text-xs text-red-600 mt-1.5"></p>
+              </div>
+            </section>
+
+            <button
+              type="submit"
+              class="w-full bg-red-700 hover:bg-red-800 text-white font-semibold text-sm py-3.5 rounded-xl transition-colors"
+            >
+              Kirim Donasi &amp; Bukti Pembayaran
+            </button>
+          </form>
+        </div>
+      `;
+
+      const form = document.getElementById('donasi-form');
+      const alertBox = document.getElementById('donasi-alert');
+      const fileInput = document.getElementById('buktiFile');
+      const fileInfo = document.getElementById('file-info');
+
+      fileInput.addEventListener('change', function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (file) {
+          const sizeKB = Math.max(1, Math.round(file.size / 1024));
+          fileInfo.textContent = `Berkas dipilih: ${file.name} (${sizeKB} KB)`;
+          fileInfo.classList.remove('hidden');
+          TelkoMere.setFieldError('buktiFile', 'error-buktiFile', '');
+        } else {
+          fileInfo.classList.add('hidden');
+        }
+      });
+
+      function readProofPreview(file) {
+        return new Promise((resolve) => {
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            resolve({ dataUrl: null, tipe: 'application/pdf' });
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const rawUrl = ev.target.result;
+            // Downscale large images so localStorage quota is never exceeded
+            const img = new Image();
+            img.onload = function () {
+              const maxW = 720;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.75), tipe: file.type || 'image/jpeg' });
+              } catch (err) {
+                resolve({ dataUrl: rawUrl, tipe: file.type || 'image/jpeg' });
+              }
+            };
+            img.onerror = function () {
+              resolve({ dataUrl: 'assets/bukti-contoh.svg', tipe: file.type || 'image/png' });
+            };
+            img.src = rawUrl;
+          };
+          reader.onerror = function () {
+            resolve({ dataUrl: 'assets/bukti-contoh.svg', tipe: file.type || 'image/png' });
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        alertBox.classList.add('hidden');
+
+        const nominalRaw = document.getElementById('nominal').value.trim();
+        const nominal = Number(nominalRaw);
+        const file = fileInput.files && fileInput.files[0];
+
+        let valid = true;
+
+        if (!nominalRaw || isNaN(nominal) || nominal <= 0) {
+          TelkoMere.setFieldError(
+            'nominal',
+            'error-nominal',
+            'Nominal donasi harus diisi dan lebih dari Rp 0.'
+          );
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('nominal', 'error-nominal', '');
+        }
+
+        const allowedExt = /\.(jpg|jpeg|png|pdf)$/i;
+        const maxBytes = 5 * 1024 * 1024;
+        if (!file) {
+          TelkoMere.setFieldError(
+            'buktiFile',
+            'error-buktiFile',
+            'Silakan unggah berkas bukti pembayaran.'
+          );
+          valid = false;
+        } else if (!allowedExt.test(file.name)) {
+          TelkoMere.setFieldError(
+            'buktiFile',
+            'error-buktiFile',
+            'Format berkas tidak didukung. Gunakan JPG, PNG, atau PDF.'
+          );
+          valid = false;
+        } else if (file.size > maxBytes) {
+          TelkoMere.setFieldError(
+            'buktiFile',
+            'error-buktiFile',
+            'Ukuran berkas maksimal 5 MB.'
+          );
+          valid = false;
+        } else {
+          TelkoMere.setFieldError('buktiFile', 'error-buktiFile', '');
+        }
+
+        if (!valid) return;
+
+        const proof = await readProofPreview(file);
+        const currentState = TelkoMere.loadState();
+        const newDonation = {
+          id: 'DNS-' + String(Date.now()).slice(-6),
+          kampanyeId: kampanye.id,
+          donaturId: user.id,
+          namaDonatur: user.nama,
+          nominal: nominal,
+          tanggalDonasi: TelkoMere.getTodayISO(),
+          namaBerkas: file.name,
+          tipeBerkas: proof.tipe,
+          buktiDataUrl: proof.dataUrl,
+          statusVerifikasi: 'Menunggu Verifikasi'
+        };
+
+        currentState.donasi.unshift(newDonation);
+        const saved = TelkoMere.saveState(currentState);
+        if (!saved) {
+          // Fallback without large base64 if storage full
+          newDonation.buktiDataUrl = 'assets/bukti-contoh.svg';
+          TelkoMere.saveState(currentState);
+        }
+
+        form.reset();
+        fileInfo.classList.add('hidden');
+        alertBox.className = 'p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-sm';
+        alertBox.innerHTML = `
+          <p class="font-semibold">Donasi dan bukti pembayaran berhasil dikirim!</p>
+          <p class="mt-1">
+            Bukti pembayaran sebesar <strong>${TelkoMere.formatRupiah(nominal)}</strong> sedang menunggu verifikasi Admin sebelum ditambahkan ke total donasi kampanye.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-3">
+            <a href="detail-kampanye.html?id=${encodeURIComponent(kampanye.id)}" class="font-semibold text-emerald-900 underline">
+              Kembali ke Detail Kampanye
+            </a>
+            <a href="index.html" class="font-semibold text-emerald-900 underline">
+              Lihat Kampanye Lainnya
+            </a>
+          </div>
+        `;
+        alertBox.classList.remove('hidden');
+        TelkoMere.showNotification('Bukti pembayaran berhasil dikirim dan menunggu verifikasi Admin.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+  </script>
+</body>
+</html>
